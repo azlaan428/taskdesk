@@ -120,28 +120,31 @@ test('the own number is masked in the summary: country code start and the last 3
 });
 
 test("the chat's folder: default in the home, relative or ~/ paths, never outside the home", () => {
-  const home = '/home/ann';
-  assert.equal(wa.notesDir(null, home), '/home/ann/.claude/wa');
-  assert.equal(wa.notesDir('', home), '/home/ann/.claude/wa');
-  assert.equal(wa.notesDir('assistant', home), '/home/ann/assistant');
-  assert.equal(wa.notesDir('~/notes/wa', home), '/home/ann/notes/wa');
-  assert.equal(wa.notesDir('/home/ann/wa', home), '/home/ann/wa');
+  // path.resolve and path.join, so the same paths hold with a drive letter and backslashes (Windows)
+  const home = path.resolve('/home/ann');
+  const def = path.join(home, '.claude', 'wa');
+  assert.equal(wa.notesDir(null, home), def);
+  assert.equal(wa.notesDir('', home), def);
+  assert.equal(wa.notesDir('assistant', home), path.join(home, 'assistant'));
+  assert.equal(wa.notesDir('~/notes/wa', home), path.join(home, 'notes', 'wa'));
+  assert.equal(wa.notesDir(path.join(home, 'wa'), home), path.join(home, 'wa'));
   // out of the home: the default (the service reads threads.md from there into the agent's context)
-  assert.equal(wa.notesDir('../ben/.claude/wa', home), '/home/ann/.claude/wa');
-  assert.equal(wa.notesDir('/etc', home), '/home/ann/.claude/wa');
-  assert.equal(wa.notesDir('/home/annex', home), '/home/ann/.claude/wa');
-  assert.equal(wa.notesDir('~/../ben', home), '/home/ann/.claude/wa');
+  assert.equal(wa.notesDir('../ben/.claude/wa', home), def);
+  assert.equal(wa.notesDir(path.resolve('/etc'), home), def);
+  assert.equal(wa.notesDir(`${home}x`, home), def);
+  assert.equal(wa.notesDir('~/../ben', home), def);
 });
 
 test("the chat's folder is the person's config, not code: config.json `notes`, shown as ~/… in the prompt", () => {
   const cfgDir = path.join(dir, 'data', 'whatsapp', 'cara');
   fs.mkdirSync(cfgDir, { recursive: true });
-  assert.equal(wa.chatNotesDir('cara', '/home/cara'), '/home/cara/.claude/wa');
-  assert.equal(wa.chatNotesShown('cara', '/home/cara'), '~/.claude/wa');
+  const home = path.resolve('/home/cara');
+  assert.equal(wa.chatNotesDir('cara', home), path.join(home, '.claude', 'wa'));
+  assert.equal(wa.chatNotesShown('cara', home), '~/.claude/wa');
   fs.writeFileSync(path.join(cfgDir, 'config.json'), JSON.stringify({ allow: ['+1 555 0124'], notes: 'assistant/wa' }));
   assert.equal(wa.readConfig('cara').notes, 'assistant/wa');
-  assert.equal(wa.chatNotesDir('cara', '/home/cara'), '/home/cara/assistant/wa');
-  assert.equal(wa.chatNotesShown('cara', '/home/cara'), '~/assistant/wa');
+  assert.equal(wa.chatNotesDir('cara', home), path.join(home, 'assistant', 'wa'));
+  assert.equal(wa.chatNotesShown('cara', home), '~/assistant/wa');
 });
 
 test('the prompt names the configured folder and no fixed person, path or routine', async () => {
