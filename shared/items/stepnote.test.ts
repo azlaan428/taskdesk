@@ -58,6 +58,9 @@ test('fuzz: never throws, a known key, vars are strings, the command cut without
   }
   assert.equal(tokens(999), '1k');
   assert.equal(tokens(1_000_000), '1.0M');
+  assert.equal(tokens(999_499), '999k');
+  assert.equal(tokens(999_500), '1.0M');
+  assert.equal(tokens(999_999), '1.0M');
 });
 
 test('orchestrator notes and commands join the step group; the setup session leaves the notes out', () => {
