@@ -38,7 +38,7 @@ export function siteReportUrl(env: NodeJS.ProcessEnv = process.env): string | nu
   return /^https:\/\//.test(v) || /^http:\/\/127\.0\.0\.1[:/]/.test(v) ? v : null;
 }
 
-const file = (env: NodeJS.ProcessEnv) => path.join(env.TASKDESK_DATA ?? homeData(process.env.HOME ?? '/tmp'), 'site-reports.json');
+const file = (env: NodeJS.ProcessEnv) => path.join(env.TASKDESK_DATA ?? homeData(env.HOME || env.USERPROFILE || undefined), 'site-reports.json');
 
 function load(env: NodeJS.ProcessEnv): State {
   try {
