@@ -802,6 +802,10 @@ export function fitQuery(text: string, keep: 'start' | 'end', max = 4000): strin
   return t;
 }
 
+/** Typed text for a query address: half an emoji (a lone surrogate) is written as the replacement character, where
+ *  encodeURIComponent alone throws "URI malformed" before the request starts. */
+const enc = (text: string): string => encodeURIComponent(text.toWellFormed());
+
 /** The longest a send waits for the box-aware clean-up of dictated text (api.cleanupDictated). */
 export const CLEANUP_TIMEOUT_MS = 10_000;
 
@@ -1097,7 +1101,7 @@ const rawApi = {
   openPath: (id: string, path: string) => call<{ page: { url: string; label: string; at: number; rev?: number; path?: string; byPerson?: boolean } }>('POST', `/api/tasks/${id}/open-path`, { path }),
   files: (id: string, path: string) => call<FileList | FileText>('GET', `/api/tasks/${id}/files?path=${encodeURIComponent(path)}`),
   allFiles: (id: string) => call<AllFiles>('GET', `/api/tasks/${id}/files?all=1`),
-  grepFiles: (id: string, q: string) => call<{ hits: FileHit[]; more: boolean }>('GET', `/api/tasks/${id}/files?grep=${encodeURIComponent(q.toWellFormed())}`),
+  grepFiles: (id: string, q: string) => call<{ hits: FileHit[]; more: boolean }>('GET', `/api/tasks/${id}/files?grep=${enc(q)}`),
   changes: (id: string) => call<Changes>('GET', `/api/tasks/${id}/changes`),
   saveFile: (id: string, path: string, text: string, since?: number) => call<{ size: number; mtime: number }>('POST', `/api/tasks/${id}/file`, { path, text, since }),
   linear: (id: string) => call<{ issues: LinearIssue[]; error?: string }>('GET', `/api/tasks/${id}/linear`),
@@ -1301,7 +1305,7 @@ const rawApi = {
   inboxSent: (threadId: string, result: { messageId?: string; url?: string } | { error: string }) => call<InboxThread>('POST', `/api/inbox/threads/${threadId}/sent`, result),
   inboxRemoveThread: (threadId: string) => call<{ ok: boolean }>('DELETE', `/api/inbox/threads/${threadId}`),
   // The Inbox's search (docs/inbox.md "Search"): known threads over whole threads, and each Gmail and Slack channel's own search.
-  inboxSearch: (q: string) => call<InboxSearchResult>('GET', `/api/inbox/search?q=${encodeURIComponent(q.toWellFormed())}`),
+  inboxSearch: (q: string) => call<InboxSearchResult>('GET', `/api/inbox/search?q=${enc(q)}`),
   inboxOpen: (source: string, ext: string) => call<InboxThread>('POST', '/api/inbox/open', { source, ext }),
   // New mail (C, MailCompose.tsx): the people of the synced mail, and the person's own Send of a new Gmail thread.
   // Send timing (server/inboxsend.ts, docs/inbox.md "Send timing"): Undo send, Send later, "Remind me if no reply".
@@ -1539,7 +1543,7 @@ const rawApi = {
   sessionSources: () => call<{ sources: SessionSource[] }>('GET', '/api/session-import'),
   importSessions: (picks: SessionPick[]) => call<{ imported: { id: string; taskId: string }[]; failed: { id: string; error: string }[] }>('POST', '/api/session-import', { picks }),
   memoryNote: (name: string) => call<MemoryNote>('GET', `/api/memory/notes/${encodeURIComponent(name)}`),
-  memorySearch: (q: string) => call<MemoryHit[]>('GET', `/api/memory/search?q=${encodeURIComponent(q.toWellFormed())}`),
+  memorySearch: (q: string) => call<MemoryHit[]>('GET', `/api/memory/search?q=${enc(q)}`),
   saveMemoryNote: (note: { name?: string; title?: string; type: MemoryType; description: string; body: string; why?: string; project?: string | null; new?: boolean }) => call<{ name: string; created: boolean }>('POST', '/api/memory/notes', note),
   forgetMemoryNote: (name: string) => call<{ name: string }>('DELETE', `/api/memory/notes/${encodeURIComponent(name)}`),
   restoreMemoryNote: (name: string) => call<{ name: string }>('POST', `/api/memory/notes/${encodeURIComponent(name)}/restore`),
@@ -1606,7 +1610,7 @@ const rawApi = {
   setProfilePicture: (body: { data: string }) => call<ProfilePicture>('POST', '/api/profile-picture', body),
   // Multiplayer: my own connectors and keys (my taskdesk on the server).
   kitConnectors: () => call<{ connectors: KitConnector[] }>('GET', '/api/connectors/list'),
-  kitSearch: (q: string) => call<{ results: KitSearchHit[] }>('GET', `/api/connectors/search?q=${encodeURIComponent(q.toWellFormed())}`),
+  kitSearch: (q: string) => call<{ results: KitSearchHit[] }>('GET', `/api/connectors/search?q=${enc(q)}`),
   kitAdd: (input: string, name?: string) => call<{ ok: boolean; output: string; connectors: KitConnector[] }>('POST', '/api/connectors/add', { input, ...(name ? { name } : {}) }),
   /** The one connector catalog (docs/connectors-catalog.md): `url` from connectorBrowse.ts `catalogUrl`. */
   connectorCatalog: (url: string) => call<import('./connectorBrowse.ts').CatalogAnswer>('GET', url),
